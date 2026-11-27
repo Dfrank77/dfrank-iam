@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I tested Entra Agent ID for Claude Code and Copilot CLI. Here's where the preview is so far. | Darius Frank</title>
+<meta name="description" content="Microsoft says Entra Agent ID automatically gives Claude Code and Copilot CLI an identity. I tested it in two lab tenants, with a Copilot Studio agent as a control, and checked every place it should show up.">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-hover: #222633;
+    --border: #2a2e3d;
+    --text: #e4e6ed;
+    --text-secondary: #9ca0b0;
+    --accent: #5b8def;
+    --accent-dim: #3d6ad6;
+    --critical: #e05252;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+    --max-w: 760px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.65;
+    font-size: 18px;
+  }
+  .wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+  header.site {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+    font-size: 15px;
+  }
+  header.site a { color: var(--text-secondary); text-decoration: none; }
+  header.site a:hover { color: var(--accent); }
+  article { padding: 48px 0 72px; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.2;
+    margin: 0 0 12px;
+    letter-spacing: -0.5px;
+  }
+  .meta { color: var(--text-secondary); font-size: 15px; margin-bottom: 36px; }
+  h2 {
+    font-size: 23px;
+    margin: 40px 0 14px;
+    letter-spacing: -0.3px;
+  }
+  p { margin: 0 0 18px; }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dim); }
+  code {
+    font-family: var(--mono);
+    font-size: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 28px 0;
+    font-size: 16px;
+  }
+  .callout strong { color: var(--text); }
+  figure { margin: 24px 0 28px; }
+  figure img {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  figcaption {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  pre.out {
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    margin: 0 0 18px;
+  }
+  pre.out code { background: none; border: 0; padding: 0; font-size: 14px; }
+  footer.post {
+    border-top: 1px solid var(--border);
+    padding: 28px 0 56px;
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+  footer.post a { color: var(--accent); }
+
+  /* Added for this post: tables and lists */
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+  th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 600; }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a href="/">&larr; dfrank-iam.com</a></div></header>
+<article><div class="wrap">
+
+<h1>I tested Entra Agent ID for Claude Code and Copilot CLI. Here's where the preview is so far.</h1>
+<div class="meta">Darius Frank &middot; November 2026</div>
+
+<div class="callout"><p style="margin:0"><strong>Short version:</strong> Microsoft says Entra Agent ID automatically gives Claude Code and Copilot CLI an identity once Defender or Global Secure Access finds them. In my two lab tenants, Defender, Global Secure Access and the Microsoft 365 admin center all found both agents. None of them showed an Agent ID, and Entra didn't list one. In WorkforceLab, a Copilot Studio agent I built as a control did get one, and it showed up in Entra and in Defender's advanced hunting. I know this is a preview, so it may not have reached every tenant yet. This is a test of where it stands so far, not a verdict on Microsoft. Here's <a href="#check-your-own-tenant">where to check your own tenant</a>.</p></div>
+
+<figure>
+<img src="img/local-agent-id-defender-pane.png" alt="Defender Local agents, Claude Code details pane, WorkforceLab">
+<figcaption>WorkforceLab, Defender &gt; Assets &gt; AI agents &gt; Local agents &gt; Claude Code, November 25. Risk level is filled in (High). Entra agent ID is empty (a dash).</figcaption>
+</figure>
+
+<h2>What I tested</h2>
+<p>In its <a href="https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753">Ignite 2026 post</a> on November 17, Microsoft said Entra Agent ID "automatically assigns an identity to supported local agents" found by Defender on managed devices and by Global Secure Access on the network. It named GitHub Copilot CLI and Claude Code as the first two. The same post says the feature is in preview.</p>
+<p>Entra's <a href="https://learn.microsoft.com/entra/agent-id/whats-new-agent-id">What's new page</a> also has a "Local agent authentication (preview)" entry. That entry links to a guide for developers setting up their own local agent to sign users in. Neither the entry nor the guide mentions Claude Code, Copilot CLI, Defender or Global Secure Access, so they don't cover the automatic identity I tested.</p>
+<p>I wanted to see what that looks like in a real tenant. So I set it up in two of my lab tenants, ran both agents, and checked every place I could find where that identity should show up. I checked from November 20 to November 26.</p>
+<p>WorkforceLab was still being set up to match MyLab until November 23, when its Agent 365 trial started. So the stretch where both tenants had everything in place is November 23 to 26. In that stretch, MyLab's Entra audit log shows no changes I made to licenses, Global Secure Access or apps, other than giving Microsoft Graph Command Line Tools the permissions for my check scripts.</p>
+<p>In my last round of checks, November 24 to 26, Defender, Global Secure Access and the Microsoft 365 admin center all showed both agents. None of them showed an Agent ID, and Entra didn't list an agent identity for either one.</p>
+<p>To check whether those places can show an Agent ID at all, I also built one Copilot Studio agent in WorkforceLab. Copilot Studio gives new agents an Agent ID automatically. Its ID showed up in Entra and in Defender's AgentsInfo table, but not in Global Secure Access. Two of the other places only cover local agents, so this control can't test them. More on that below.</p>
+<p>This is a preview, and I know it may not have reached every tenant yet. This post isn't a verdict on the feature. It's a dated record of what's there today and where to look, so you can check your own tenant.</p>
+
+<h2>What I used</h2>
+<p>Two lab tenants. I matched WorkforceLab's setup to MyLab so the second one repeats the first. MyLab also has a Mac.</p>
+<div class="table-wrap"><table>
+<tr><th></th><th>MyLab</th><th>WorkforceLab</th></tr>
+<tr><td>Licenses</td><td>Microsoft 365 E5, Agent 365, Entra Internet Access, plus Entra ID P2, Entra ID Governance and Entra Workload ID</td><td>Microsoft 365 E5 (no Teams), Agent 365 (trial), Entra Internet Access, Defender for Cloud Apps, plus a Copilot Studio trial for the control agent</td></tr>
+<tr><td>Devices</td><td>Windows 11 on ARM VM (Entra joined), plus a Mac mini (Entra registered) running Claude Code 2.1.323, Copilot CLI 1.0.114 and Claude Desktop</td><td>Windows 11 on ARM VM (Entra joined)</td></tr>
+<tr><td>Management</td><td>Intune enrolled, onboarded to Defender for Endpoint</td><td>Same</td></tr>
+<tr><td>Windows build</td><td>26300</td><td>26300</td></tr>
+<tr><td>Defender Antivirus platform</td><td>4.18.26100.4</td><td>4.18.26100.4</td></tr>
+<tr><td>Defender for Endpoint on the Mac</td><td>101.26092.0012</td><td>No Mac</td></tr>
+<tr><td>Global Secure Access client</td><td>2.34.222 on the VM, 1.1.26060207 on the Mac</td><td>2.34.222</td></tr>
+<tr><td>Agents on the VM</td><td>Claude Code 2.1.330 (it was on 2.1.331 by November 26), Copilot CLI 1.0.114</td><td>Claude Code 2.1.330, Copilot CLI 1.0.114</td></tr>
+<tr><td>Control</td><td>An agent identity and blueprint I created myself</td><td>Same, plus a Copilot Studio agent (see below)</td></tr>
+</table></div>
+<p>Defender for Endpoint Plan 2 comes with E5, and it's the license Microsoft lists for local agent discovery. Microsoft's minimum Defender Antivirus platform for discovery on Windows is 4.18.26090.9, so both VMs are past it. On macOS the minimum is Defender for Endpoint 101.26072.0017, and the Mac is on 101.26092.0012, so it's past it too.</p>
+<p>On the network side, Global Secure Access sent internet traffic through the service with TLS inspection on. Frontier was turned on in both tenants. Microsoft lists it as one of the requirements for the Local agents page in the Microsoft 365 admin center.</p>
+<p>The control matters. That agent identity I created shows up in Entra, and its sign-ins show up in the sign-in logs (most recently on November 22 in MyLab and November 23 in WorkforceLab). So if Entra had given Claude Code or Copilot CLI an identity, it should show up in the same list.</p>
+
+<h2>Where I looked for the Agent ID, and what I found</h2>
+<p>Defender, Global Secure Access and the Microsoft 365 admin center all found both agents. None of them showed an Agent ID, and Entra listed no agent identity for either one. Numbers are from November 24 unless a cell gives another date. I checked every one of these places again in both tenants on November 26, and nothing about the Agent ID changed.</p>
+<div class="table-wrap"><table>
+<tr><th>Where I looked</th><th>MyLab</th><th>WorkforceLab</th><th>How I know the check works</th></tr>
+<tr><td>Entra admin center &gt; Entra ID &gt; Agents &gt; Agent identities and Agent blueprints</td><td>1 identity, 1 blueprint: only my test objects</td><td>2 identities, 2 blueprints: my test objects, plus the Copilot Studio control agent and Microsoft's Copilot Studio blueprint. Nothing for Claude Code or Copilot CLI</td><td>My test identity is listed, and its sign-ins are in the logs (November 22 in MyLab, November 23 in WorkforceLab). The Copilot Studio agent's identity was created at 3:45 PM on November 24</td></tr>
+<tr><td>Entra admin center &gt; Entra ID &gt; Agents &gt; Sign-in logs</td><td>Only my test objects in the last month (checked November 26): my test identity and its blueprint on the service principal tab (November 4 and 22), and my test agent user on the non-interactive tab (November 4). Nothing on the interactive tab (last 7 days) or the managed identity tab</td><td>One Graph query (agent identity, service principal sign-ins) returned only my test identity: 4 sign-ins on November 23. On this page (last 7 days, checked November 26): no user sign-ins, only my test identity and its blueprint on the service principal tab, and nothing on the managed identity tab</td><td>My test identity's sign-ins show up here (November 22 in MyLab, November 23 in WorkforceLab)</td></tr>
+<tr><td>Defender &gt; Assets &gt; AI agents &gt; Local agents, agent details pane</td><td>Claude Code and Copilot CLI listed, plus Claude Desktop on the Mac. <strong>Entra agent ID: empty</strong> on all of them (November 25 and 26)</td><td>Both listed. <strong>Entra agent ID: empty (the portal shows a dash)</strong> on both</td><td>Risk level and risk indicators fill in on the same pane</td></tr>
+<tr><td>Defender advanced hunting, AgentsInfo, last 24 hours</td><td>Claude Code 4 records, Copilot CLI 3, Claude Desktop 2. <strong>0 with an Entra agent ID</strong></td><td>Claude Code 4, Copilot CLI 3. <strong>0 with an Entra agent ID</strong></td><td>In WorkforceLab, a Copilot Studio agent I published has its Entra agent ID here. The first row with it is stamped 3:46 PM, a minute after Entra created the identity</td></tr>
+<tr><td>Global Secure Access &gt; Agents &gt; Discovered agents, last 24 hours</td><td>Both agents <strong>Unmanaged</strong> (November 24, and again after fresh runs on November 26)</td><td>Morning of Nov 24: 4 rows for the two agents, all <strong>Unmanaged</strong>. At 4:10 PM: Copilot CLI <strong>Unmanaged</strong>, Claude Code not in the 24-hour window. November 26, after fresh runs: both Unmanaged</td><td>At 4:10 PM on Nov 24, the Copilot Studio agent showed as Managed (WorkforceLab)</td></tr>
+<tr><td>Global Secure Access traffic log, newest agent rows</td><td><strong>AI Agent ID empty</strong> on both</td><td><strong>AI Agent ID empty</strong> on both</td><td>"Is agentic" true, agent name and type ID filled. No working example for AI Agent ID: it was also empty for the Copilot Studio agent</td></tr>
+<tr><td>Microsoft 365 admin center &gt; Agents &gt; All agents &gt; Local agents (Frontier)</td><td>Both Available, 2 instances each. No Entra ID field</td><td>Both Available, 1 instance each. No Entra ID field</td><td>Both agents listed</td></tr>
+</table></div>
+
+<figure>
+<img src="img/local-agent-id-entra-identities.png" alt="Entra admin center, Agents &gt; Agent identities, WorkforceLab">
+<figcaption>WorkforceLab, Entra admin center &gt; Entra ID &gt; Agents &gt; Agent identities, November 25. My test identity and the Copilot Studio control agent, nothing for Claude Code or Copilot CLI. The control agent's ID, 3a218ac2, is the same one Defender's AgentsInfo shows. MyLab lists only my test identity.</figcaption>
+</figure>
+
+
+<figure>
+<img src="img/local-agent-id-agentsinfo.png" alt="Defender advanced hunting, AgentsInfo query results, WorkforceLab">
+<figcaption>WorkforceLab, Defender advanced hunting, the query under Check your own tenant, run November 26. Claude Code and Copilot CLI: 0 with an Entra agent ID or blueprint. The Copilot Studio control agent: 7 of 8 with an Agent ID, and 2 with Microsoft's Copilot Studio blueprint. The Microsoft and partner agents in the Other rows carry blueprint IDs.</figcaption>
+</figure>
+
+<figure>
+<img src="img/local-agent-id-gsa-discovered.png" alt="Global Secure Access, Discovered agents, WorkforceLab">
+<figcaption>WorkforceLab, Global Secure Access &gt; Agents &gt; Discovered agents (the page is titled AI agent discovery), last week, November 25. Claude Code and Copilot CLI show Is managed No, and the Copilot Studio row, where my control agent's traffic shows up, says Yes. GSA doesn't name the agent itself. The Agents column is 0 on every row, including Copilot Studio. Neither Agent type ID matches any of the tenant's agent identities or blueprints. The two rows outside the box are explained in the notes below.</figcaption>
+</figure>
+
+<p>A few notes on reading those:</p>
+<ul>
+<li><strong>Defender has a field for this.</strong> In both tenants, the details pane for each agent has a row called Entra agent ID. On the same pane, risk level and risk indicators fill in, so the pane is working. The Entra agent ID row is just empty.</li>
+<li><strong>Both show as Unmanaged.</strong> Microsoft defines Managed as agents governed through Agent 365, and Unmanaged as discovered agents that aren't governed yet, including shadow agents: known agents from the agent catalog that aren't registered in your directory. Both of mine show as Unmanaged in both tenants.</li>
+<li><strong>WorkforceLab's last-week view shows 4 rows for the two agents instead of 2.</strong> Two rows, "Claude" and "GitHub Copilot CLI", have no agent type ID. All of their traffic is from November 22 to 7:56 AM on November 23. The two rows with a type ID start at 8:21 AM that day.</li>
+<li><strong>Three places have no working example.</strong> Defender's Local agents pane and the Microsoft 365 instance page only cover local agents, so my Copilot Studio agent can't show whether their Agent ID rows work. And Global Secure Access's AI Agent ID field stayed empty even for the Copilot Studio agent, so an empty value there doesn't prove anything yet. One more field has the same problem: the Agents column on GSA's Discovered agents page. Microsoft says it counts the agents of that type that have an agent ID, but it was 0 for the Copilot Studio row too.</li>
+<li><strong>Defender's doc doesn't list this column for local agents.</strong> Defender's local agent doc lists the AgentsInfo columns that carry local agent data, and EntraAgentID isn't one of them. I checked it anyway, because the column exists and the details pane has an Entra agent ID row. The same doc also says local agents don't get the "can authenticate as" link that points cloud agents to a service principal or a Microsoft Entra OAuth app in Defender's exposure graph. It says to find the identity behind a local agent through its user instead.</li>
+</ul>
+
+<h2>Checking that the checks work</h2>
+<p>An empty field only means something if that field can fill in. So on November 24, in WorkforceLab, I built one Copilot Studio agent. Microsoft's docs say Copilot Studio creates an Entra Agent ID for each new agent, and for the type of agent I built, it does that the first time you publish it. It took a Copilot Studio trial and a separate Power Platform environment with Dataverse.</p>
+<p>Here's what happened (Mountain Time):</p>
+<ul>
+<li><strong>Entra:</strong> Entra created the agent's identity, under Microsoft's Copilot Studio blueprint, at 3:45 PM. It's in the Agent identities list next to my test identity.</li>
+<li><strong>Defender, AgentsInfo:</strong> the first row, stamped 3:41 PM, was the draft, with no ID. The rows stamped 3:46 PM and 3:50 PM say Published and carry the same ID as Entra. They showed up in my query a few minutes after that. The blueprint column was empty at first. From November 25 at 3:19 PM, its rows also carry Microsoft's Copilot Studio blueprint ID.</li>
+<li><strong>Global Secure Access:</strong> I turned on Global Secure Access for the agent's environment and gave the agent one tool, the Microsoft Learn Docs MCP Server. GSA logged 11 transactions to learn.microsoft.com, all on November 24 between 3:59 and 4:01 PM, and listed Copilot Studio as Managed. But AI Agent ID, AI Agent name, Agent type ID and Agent platform were empty on all 11, and the Agents count was 0.</li>
+</ul>
+<p>So in my tenant, Entra and Defender's AgentsInfo column do show an Agent ID when an agent has one. They didn't show one for Claude Code or Copilot CLI. Global Secure Access's AI Agent ID field is different: it stayed empty even for an agent that has an ID. This is one agent, in one tenant, built and published on one afternoon.</p>
+
+<h2>In my tenants, the instance page has no Agent ID row</h2>
+<p>The clearest difference is one page in the Microsoft 365 admin center. Go to Agents &gt; All agents &gt; Local agents (Frontier), open Claude Code, then Instances, then click a device. That opens the page for one copy of the agent on one device.</p>
+<p>A screenshot of that same page, <a href="https://www.anoopcnair.com/40-local-ai-agents-in-microsoft-365-admin/">published by HTMD</a>, has a row called <strong>Entra agent identifier</strong> with an ID in it. On November 26 I opened all six of those pages across my two tenants: Claude Code and Copilot CLI on both VMs and on the Mac. None of them have that row.</p>
+<div class="table-wrap"><table>
+<tr><th>On the instance page</th><th>HTMD's screenshot</th><th>My tenants (6 pages)</th></tr>
+<tr><td>Entra agent identifier</td><td>An ID</td><td><strong>Row not there</strong></td></tr>
+<tr><td>Dynamic agent risk</td><td>High</td><td>Row not there</td></tr>
+<tr><td>LLM model</td><td>Claude Sonnet 4.5</td><td>Empty (a dash)</td></tr>
+<tr><td>Last detected</td><td>A date</td><td>A date</td></tr>
+<tr><td>Device name, operating system</td><td>Shown</td><td>Shown</td></tr>
+<tr><td>Device type</td><td>Desktop</td><td>Row not there</td></tr>
+<tr><td>Tabs</td><td>Details, Data and tools, Security</td><td>Details, Data and tools</td></tr>
+</table></div>
+
+<figure>
+<img src="img/local-agent-id-instance-page.png" alt="Microsoft 365 admin center, Claude Code instance page, WorkforceLab">
+<figcaption>WorkforceLab, Microsoft 365 admin center &gt; Agents &gt; All agents &gt; Local agents (Frontier) &gt; Claude Code &gt; Instances &gt; wfl-agent, November 25. No Entra agent identifier row.</figcaption>
+</figure>
+
+<p>So the row exists in the screenshot HTMD published, and my tenants have a smaller version of this page. HTMD's steps also get there a different way (Agent 365 &gt; All Agents &gt; Local Agents under Registry), and its screenshot says Last detected November 14, three days before Microsoft's post. HTMD doesn't say which tenant it came from. That fits a preview that hasn't reached these tenants yet, though I can't prove that's the reason. It's also the easiest thing for anyone to check in their own tenant.</p>
+<p>One more thing on this page: on November 24, "Last detected" said November 21 and 22 on my instance pages, while Defender had logged records for both agents in both tenants on November 23. These pages lagged behind Defender. The screenshot above, from November 25, still says November 22. By November 26, the pages for both VMs showed that day's date.</p>
+
+<h2>What about E7?</h2>
+<p>I didn't have E7, and I couldn't find a Microsoft page that lists what license automatic Agent ID for local agents needs. Here's what Microsoft does document, and what my tenants did with it.</p>
+<ul>
+<li><strong>Where Agent 365 comes from.</strong> Microsoft's Entra Agent ID docs say Agent 365 is included with Microsoft 365 E7, and is available as an add-on to E5 and a few other plans. I used E5 plus Agent 365.</li>
+<li><strong>Defender's local agent risk features take either one.</strong> Microsoft's Defender docs list risk level, risk indicators and recommendations for local agents as needing E7, or Agent 365 together with Defender for Endpoint Plan 2.</li>
+<li><strong>Two of those features showed up for me.</strong> In both tenants, the agents show a risk level and risk indicators in Defender, with no license warning (in WorkforceLab, Medium on November 24 and High on November 25). Recommendations were empty. So the E5 plus Agent 365 route does turn on at least part of what Microsoft documents for local agents.</li>
+<li><strong>One page says something different.</strong> Microsoft's Agent 365 Frontier page says a tenant needs "at least one license of Microsoft E7" to get Agent 365 preview features in Frontier. But the Local agents doc lists Microsoft 365 E3, not E7, as the license to view that page, and the page worked in both my tenants without E7. Neither page says what automatic Agent ID for local agents needs.</li>
+</ul>
+<p>So E7 is a license question I couldn't answer. If you have E7 and run the checks below, I'd like to know what you see.</p>
+
+<h2>What I didn't test</h2>
+<ul>
+<li><strong>No E7.</strong> Covered above.</li>
+<li><strong>No x64 Windows.</strong> Both Windows devices were Windows 11 on ARM VMs. Microsoft doesn't list a chip requirement for this, and Defender's supported Windows editions include Windows on Arm, but I didn't run it on x64.</li>
+</ul>
+<p>And the obvious one: this is a preview, checked November 20 to November 26, in two lab tenants. If the Agent ID shows up in my tenants later, I'll post a follow-up showing each of these places filled in.</p>
+
+<h2 id="check-your-own-tenant">Check your own tenant</h2>
+<p>If Defender or Global Secure Access has found Claude Code or Copilot CLI on your devices, these are the places to look.</p>
+<ol>
+<li><strong>Entra admin center &gt; Entra ID &gt; Agents &gt; Agent identities.</strong> See if any identity shows up that you didn't create.</li>
+<li><strong>Entra admin center &gt; Entra ID &gt; Agents &gt; Sign-in logs.</strong> Check every tab, because Microsoft says agent sign-ins can show up in any of the four sign-in log types. See if anything signs in that you didn't set up.</li>
+<li><strong>Defender portal &gt; Assets &gt; AI agents &gt; Local agents.</strong> Click an agent and look at the Entra agent ID row under Details.</li>
+<li><strong>Defender portal &gt; Advanced hunting.</strong> Run the query below. It lists, for the last 7 days, your local agents and Copilot Studio agents, plus any agent that carries an Entra agent ID or blueprint ID, so you can see whether that column ever fills in for you.</li>
+<li><strong>Entra admin center &gt; Global Secure Access &gt; Agents &gt; Discovered agents</strong> (<a href="https://entra.microsoft.com/#view/Microsoft_Azure_Network_Access/AIAgentDiscovery.ReactView">direct link</a>). Check the Managed count, and the Agents column, which Microsoft says counts the agents of that type that have an agent ID. Then select the number in an agent's Transactions column to open its traffic log, and look at AI Agent ID on a transaction. In my tenant, the Agents column stayed at 0 and AI Agent ID stayed empty even for an agent that has an Agent ID, so a 0 or an empty value here doesn't prove anything yet.</li>
+<li><strong>Microsoft 365 admin center &gt; Agents &gt; All agents &gt; Local agents (Frontier).</strong> Open an agent, then Instances, then a device. See if the page has an Entra agent identifier row.</li>
+</ol>
+<pre class="out"><code>AgentsInfo
+| where Timestamp &gt; ago(7d)
+| extend AID = tostring(column_ifexists("EntraAgentID", "")), BID = tostring(column_ifexists("EntraBlueprintID", ""))
+| where Platform in ("LocalAgents", "Copilot Studio") or isnotempty(AID) or isnotempty(BID)
+| summarize Rows = count(), Last = max(Timestamp), WithAgentID = countif(isnotempty(AID)), WithBlueprint = countif(isnotempty(BID)) by Platform, Name
+| order by Platform asc, Last desc</code></pre>
+<p>When I ran it in WorkforceLab on November 26, the Claude Code and Copilot CLI rows showed 0 in WithAgentID and WithBlueprint. The Copilot Studio control agent had 8 rows, 7 with an Entra agent ID. The one without it is the draft from before I published it. The two newest, from November 25, also carry Microsoft's Copilot Studio blueprint ID. The "Other" rows are Microsoft and partner agents, such as Azure SRE Agent and Zendesk Support Assistant: they carry a blueprint ID but no Entra agent ID. If you have a Copilot Studio agent with an Entra Agent ID, its row is a quick way to check that the column fills in for you.</p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://techcommunity.microsoft.com/blog/agent-365-blog/whats-new-in-microsoft-agent-365-ignite-2026/4571753">What's new in Microsoft Agent 365: Ignite 2026</a>, Microsoft, November 17, 2026</li>
+<li><a href="https://learn.microsoft.com/defender-endpoint/discover-local-ai-agents">Discover local AI agents with Microsoft Defender for Endpoint</a> (prerequisites, minimum versions, licensing)</li>
+<li><a href="https://learn.microsoft.com/defender-endpoint/minimum-requirements">Minimum requirements for Microsoft Defender for Endpoint</a> (supported Windows editions)</li>
+<li><a href="https://learn.microsoft.com/entra/global-secure-access/concept-ai-agent-discovery">AI agent discovery in Global Secure Access</a> (preview)</li>
+<li><a href="https://learn.microsoft.com/microsoft-agent-365/admin/agent-local">Local agents in Microsoft 365 admin center</a> (preview)</li>
+<li><a href="https://learn.microsoft.com/entra/agent-id/what-is-microsoft-entra-agent-id">What is Microsoft Entra Agent ID?</a> (licensing)</li>
+<li><a href="https://learn.microsoft.com/entra/agent-id/sign-in-audit-logs-agents">Microsoft Entra Agent ID logs</a> (agent sign-ins across the four sign-in log types)</li>
+<li><a href="https://learn.microsoft.com/entra/agent-id/whats-new-agent-id">What's new in Microsoft Entra Agent ID</a> (local agent authentication preview)</li>
+<li><a href="https://learn.microsoft.com/entra/agent-id/authenticate-local-agent">Sign in users from a local agent</a> (preview)</li>
+<li><a href="https://learn.microsoft.com/microsoft-agent-365/frontier">Preview Microsoft Agent 365 features through the Frontier program</a></li>
+<li><a href="https://www.anoopcnair.com/40-local-ai-agents-in-microsoft-365-admin/">Manage and monitor 40 local AI agents in Microsoft 365 admin centre</a>, HTMD, November 24, 2026</li>
+<li><a href="https://learn.microsoft.com/microsoft-copilot-studio/admin-use-entra-agent-identities">Microsoft Entra Agent IDs for Copilot Studio agents</a></li>
+<li><a href="https://learn.microsoft.com/microsoft-copilot-studio/govern-agents-identities-overview">Agent identities and authentication for Copilot Studio</a> (when the Agent ID is created)</li>
+<li><a href="https://learn.microsoft.com/entra/global-secure-access/concept-secure-web-ai-gateway-agents">Learn about Secure Web and AI Gateway for Microsoft Copilot Studio agents</a></li>
+</ul>
+
+</div></article>
+<footer class="post"><div class="wrap">Darius Frank builds Entra ID security tooling. More at <a href="https://dfrank-iam.com">dfrank-iam.com</a>, <a href="https://github.com/Dfrank77">github.com/Dfrank77</a>, and <a href="https://www.linkedin.com/in/darius-frank-24a895192/">LinkedIn</a>.</div></footer>
+</body>
+</html>
