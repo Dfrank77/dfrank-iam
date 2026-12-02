@@ -7,6 +7,10 @@
 //
 // How "visitor" gets earned: every page gets a tiny script added on the way out. When the reader
 // engages, the script sends this view's key back to /__engaged, and the entry is relabeled "visitor".
+//
+// Reading time: the same script counts how long the tab is actually on screen and how far down the
+// reader scrolled. Each time the tab is hidden or closed it sends both to /__time, and they are saved
+// on the same entry as readSeconds and scrollPercent (the highest values reported win).
 
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless|monitor|scan|check|http-client|axios|fetch\//i;
 
@@ -14,6 +18,7 @@ const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|pytho
 const HOSTING = /\b(amazon|google llc|google cloud|microsoft|oracle|digitalocean|linode|ovh|hetzner|m247|vultr|contabo|choopa|datacamp|leaseweb|psychz|cogent|hurricane electric|internap|rackspace|packet|equinix|servercentral|colocrossing|1337 services|custodian|collyer quay|techoff|fine group|sundance international|techties|code200|tzulo|palo alto networks|tor|private internet|nord|surfshark|mullvad|cyberghost|cloudflare|akamai|fastly|datacenter|data center|hosting|server|servers|cloud|vps)\b/i;
 
 const ENGAGED_PATH = "/__engaged";
+const TIME_PATH = "/__time";
 const KEEP_FOR = 60 * 60 * 24 * 90; // 90 days
 
 // "2026-10-17 11:25" in Denver time, so keys sort by time and read at a glance.
@@ -51,8 +56,11 @@ function buildKey(time, kind, visit, id) {
   ].join(" | ").slice(0, 500);
 }
 
-// The script added to every non-bot page. Fires once: after 3 seconds of the tab
-// actually being on screen, or on the first scroll, click, tap or keypress.
+// The script added to every non-bot page.
+// Engagement fires once: after 3 seconds of the tab actually being on screen, or on the first scroll,
+// click, tap or keypress.
+// Reading time: counts only the time the tab is visible, tracks the furthest point scrolled to, and
+// reports both whenever the tab is hidden or closed (only if something changed since the last report).
 function engagementScript(key) {
   // JSON.stringify makes it a safe JS string; escaping "<" stops a "</script>" in a city or org name breaking out.
   const k = JSON.stringify(key).replace(/</g, "\\u003c");
@@ -60,16 +68,91 @@ function engagementScript(key) {
 (function(){
   var key=${k},sent=false,timer=null;
   function send(){if(sent)return;sent=true;navigator.sendBeacon("${ENGAGED_PATH}",key);}
+  var shownAt=null,shownMs=0,maxScroll=0,lastReport="";
+  function scrolled(){
+    var d=document.documentElement,b=document.body;
+    var h=Math.max(d.scrollHeight,b?b.scrollHeight:0);
+    var p=h>0?Math.round((window.scrollY+window.innerHeight)/h*100):100;
+    maxScroll=Math.max(maxScroll,Math.min(100,Math.max(0,p)));
+  }
+  function report(){
+    if(shownAt!==null){shownMs+=Date.now()-shownAt;shownAt=null;}
+    if(shownMs===0)return; // never on screen (background tab): nothing to report
+    scrolled(); // measured now, after images have loaded, not when the script first ran
+    var body=JSON.stringify({key:key,s:Math.round(shownMs/1000),p:maxScroll,e:sent});
+    if(body!==lastReport){lastReport=body;navigator.sendBeacon("${TIME_PATH}",body);}
+  }
   function watch(){
-    if(document.visibilityState==="visible"){if(!timer)timer=setTimeout(send,3000);}
-    else if(timer){clearTimeout(timer);timer=null;}
+    if(document.visibilityState==="visible"){
+      if(!timer)timer=setTimeout(send,3000);
+      if(shownAt===null)shownAt=Date.now();
+    }else{
+      if(timer){clearTimeout(timer);timer=null;}
+      report();
+    }
   }
   document.addEventListener("visibilitychange",watch);watch();
+  addEventListener("pagehide",report);
+  addEventListener("scroll",scrolled,{passive:true});
   ["scroll","pointerdown","keydown","touchstart"].forEach(function(e){
     addEventListener(e,send,{once:true,passive:true});
   });
 })();
 </script>`;
+}
+
+// Save reading time on the visit's entry. The browser only knows the key it was given, but if the
+// reader engaged, markEngaged renames that entry to the "visitor" version of the same key.
+// The browser says whether it already sent the engagement signal (e: true):
+//   e true   write only to the "visitor" entry. If the rename is still in progress (both signals sent
+//            a moment apart, e.g. a click that also leaves the page), wait for it and retry, so the
+//            old entry is never written to mid-rename and never brought back after it's deleted.
+//   e false  no rename has been requested, so write to the original entry. If the reader engages
+//            later, markEngaged copies these numbers over to the "visitor" entry.
+// Only ever raises the numbers, never lowers them. Each step is logged to Workers Logs ("[time] ...").
+// Known limits (each can lose or understate that view's reading time; only the last can leave a duplicate entry):
+//   - the rename never lands within 10s (markEngaged failed or was slow): logged as "[time] not found"
+//   - keys over 500 characters (never seen on this site) won't match after a rename
+//   - two reports for the same view landing at the same instant: the later write wins, which is
+//     normally the newer report with the higher numbers
+//   - a tab hidden in its first 3 seconds and engaged again within a split second can race the rename
+async function saveReadTime(body, env) {
+  try {
+    const data = JSON.parse(body);
+    const key = String(data.key || "").slice(0, 500);
+    const seconds = Math.min(86400, Math.max(0, Math.round(Number(data.s) || 0)));
+    const scroll = Math.min(100, Math.max(0, Math.round(Number(data.p) || 0)));
+    const engaged = data.e === true;
+    const parts = key.split(" | ");
+    if (parts.length < 6) { console.log("[time] bad key, ignored", key); return; }
+    const visitorKey = [parts[0], "visitor", ...parts.slice(2)].join(" | ");
+
+    const candidates = engaged ? [visitorKey] : [...new Set([key, visitorKey])];
+    // First look 1.5s after the report arrives: KV briefly remembers "key not found" answers, so
+    // looking before the rename has landed could hide it from the retries. Checks at 1.5, 3, 6 and 10s.
+    const waits = engaged ? [1500, 1500, 3000, 4000] : [0];
+    for (const wait of waits) {
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+      for (const k of candidates) {
+        const saved = await env.VISITS.get(k);
+        if (!saved) continue;
+        const visit = JSON.parse(saved);
+        const readSeconds = Math.max(visit.readSeconds || 0, seconds);
+        const scrollPercent = Math.max(visit.scrollPercent || 0, scroll);
+        if (readSeconds === visit.readSeconds && scrollPercent === visit.scrollPercent) {
+          console.log("[time] no change", k);
+          return;
+        }
+        const updated = { ...visit, readSeconds, scrollPercent, readReportedAt: new Date().toISOString() };
+        await env.VISITS.put(k, JSON.stringify(updated), { expirationTtl: KEEP_FOR });
+        console.log("[time] saved", readSeconds + "s", scrollPercent + "%", k);
+        return;
+      }
+    }
+    console.log("[time] not found, left as is", key); // unknown key, or the rename never landed
+  } catch (err) {
+    console.log("[time] error", String(err));
+  }
 }
 
 // Relabel one saved view as "visitor". The key itself is the proof: it has a random
@@ -107,6 +190,15 @@ export default {
       if (request.method === "POST" && env.VISITS) {
         const key = (await request.text()).slice(0, 500);
         ctx.waitUntil(markEngaged(key, env));
+      }
+      return new Response(null, { status: 204 });
+    }
+
+    if (url.pathname === TIME_PATH) {
+      // Same as above: read the body before replying.
+      if (request.method === "POST" && env.VISITS) {
+        const body = (await request.text()).slice(0, 1000);
+        ctx.waitUntil(saveReadTime(body, env));
       }
       return new Response(null, { status: 204 });
     }
