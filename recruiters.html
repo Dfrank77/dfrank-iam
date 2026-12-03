@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Darius Frank | For Recruiters</title>
-<meta name="description" content="A plain-English walkthrough of the IAM security tools I've built and why they matter — written for recruiters and non-technical readers.">
+<meta name="description" content="A plain-English walkthrough of the IAM security tools I've built and why they matter, written for recruiters and non-technical readers.">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -160,6 +160,14 @@ section p {
   margin-bottom: 14px;
 }
 section p strong { color: var(--text); font-weight: 600; }
+section ul {
+  font-size: 16px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+section ul li { margin-bottom: 8px; }
 
 /* --- TOOL CARDS (plain-English) --- */
 .tool-cards {
@@ -341,14 +349,14 @@ footer .copy {
 
 <section>
   <h2>Who I am</h2>
-  <p>I've worked in cybersecurity since 2023, specifically the part that controls who inside a company can access what — like who can open the CEO's email, who can approve payroll, who can delete customer data. In most companies, this is a mess. Old accounts stick around after people quit. Regular employees end up with admin powers they were never supposed to have. Nobody catches it, because catching it manually takes weeks.</p>
+  <p>I spent 15 years in hospitality, in front-line and manager roles, then moved into cybersecurity at the end of 2023. I work on the part of security that controls who inside a company can access what: who can open the CEO's email, who can approve payroll, who can delete customer data. In most companies, this is a mess. Old accounts stick around after people quit. Regular employees end up with admin powers they were never supposed to have. Nobody catches it, because catching it manually takes weeks.</p>
   <p><strong>I build software that finds these problems automatically.</strong></p>
 </section>
 
 <section>
   <h2>What I've been doing</h2>
-  <p>Since early 2025 I've built a set of five tools that scan a company's Microsoft environment (which is what most companies use) and flag the security problems that would take a human weeks to find. I built them on my own, tested them against a simulated company I set up for practice, and published everything publicly so anyone can see and use them.</p>
-  <p>Before that, I spent 15 months (Dec. 2023 to Feb. 2025) as an Information Security Specialist at an IT services company, handling incident response and helping with account access.</p>
+  <p>Since early 2025 I've built a set of five tools that scan a company's Microsoft environment (which is what most companies use) and flag the security problems that would take a human weeks to find. I built them with AI as my coding partner, tested them against a simulated company I set up for practice, and published everything publicly so anyone can see and use them.</p>
+  <p>Before that, I spent 15 months (Dec. 2023 to Feb. 2025) as a contract Information Security Specialist at an IT services company, handling incident response and helping with account access.</p>
   <p>I also contribute to Maester, an open-source security tool. More on that below.</p> 
   
 </section>
@@ -394,13 +402,29 @@ footer .copy {
 </section>
 
 <section>
+  <h2>How I test my work</h2>
+  <p>Anyone can run a tool and report what it says. What I care about is whether the result is actually true. So when I test something:</p>
+  <ul>
+    <li>I check it live in Microsoft environments I set up myself, instead of going only by the documentation.</li>
+    <li>I use a control: a case where I already know the right answer. If the control doesn't come out right, I don't count the result as proof, and I say so.</li>
+    <li>When I can, I run the same test again in a second environment.</li>
+    <li>In my write-ups I now spell out what I tested and how far the result reaches, so nobody reads more into it than it supports.</li>
+  </ul>
+  <p>For example, my latest article tested whether AI coding tools like Claude Code get their own Microsoft identity. I ran it in two environments, used a known-good example to find out which checks actually work, dated every result, and listed what I couldn't test. And when a follow-up check went against my own first result (an AI agent turned on an admin role for itself, but the role turned out to do nothing), I published that too.</p>
+</section>
+
+<section>
   <h2>Why this matters for a job</h2>
-  <p>These are the exact same tasks I would do inside a company's security team. The tools prove I understand the problem, can build a solution, and can explain it. <strong>I designed and built these myself.</strong></p>
+  <p>These are the exact same tasks I would do inside a company's security team. The tools prove I understand the problem, can build a solution, and can explain it. <strong>I came up with these tools and built them with AI as my coding partner.</strong></p>
 </section>
 
 <section>
   <h2>Snapshot</h2>
   <div class="snapshot">
+    <div class="snap">
+      <div class="snap-label">Background</div>
+      <div class="snap-value">15 years in hospitality, in security since 2023</div>
+    </div>
     <div class="snap">
       <div class="snap-label">Location</div>
       <div class="snap-value">Denver metro, Colorado</div>

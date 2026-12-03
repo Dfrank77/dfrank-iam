@@ -434,6 +434,7 @@ footer .copy {
 <div class="hero">
   <h1>IAM security tooling<br>for Microsoft Entra ID</h1>
   <p class="subtitle">Scanners, audit engines, and visualizations I built to surface the privilege sprawl, stale workload identities, and policy gaps that manual reviews miss. Five tools and a shared library, all scanning tenants via Microsoft Graph.</p>
+  <p class="subtitle" style="margin-top: 14px;">Career changer: 15 years in hospitality, then IT and security since 2023. 8 changes merged into Maester and 4 articles featured in Entra.News.</p>
   <p class="subtitle" style="margin-top: 14px; color: var(--accent); font-size: 15px;">Currently open to IAM, security, and IT roles.</p>
   <div class="links">
     <a href="resume.pdf">Resume</a>
@@ -448,7 +449,7 @@ footer .copy {
   <a href="recruiters.html">
     <div>
       <div class="rb-badge">For recruiters</div>
-      <div class="rb-title">Start here — no technical background needed</div>
+      <div class="rb-title">Start here: no technical background needed</div>
       <div class="rb-sub">A plain-English walkthrough of what I built and why it matters for your role.</div>
     </div>
     <span class="rb-arrow">→</span>
@@ -639,8 +640,9 @@ footer .copy {
 
 <section id="about">
   <h2>About</h2>
-  <p class="about-content">I'm Darius Frank, based in Colorado. I've worked in IT and security since 2023, including 15 months as an Information Security Specialist at an IT services company. Since Feb. 2025 I've built these tools myself to show what I can do with the audit and compliance work that IAM teams do by hand: scanning Entra ID tenants for privilege sprawl, stale credentials, policy gaps, and the escalation paths that manual reviews miss.</p>
-  <p class="about-content" style="margin-top: 16px;">Each tool runs against a test tenant I seeded with Terraform to simulate realistic scale. <span class="callout">Everything is designed to work against any live tenant via Microsoft Graph and produce reports you can hand to an auditor or a CISO.</span></p>
+  <p class="about-content">I'm Darius Frank, based in Colorado. I spent 15 years in hospitality, in front-line and manager roles, before moving into IT and security at the end of 2023. Then I spent 15 months (Dec. 2023 to Feb. 2025) as a contract Information Security Specialist at an IT services company, mostly incident response, plus helping with account access.</p>
+  <p class="about-content" style="margin-top: 16px;">Since then I've kept building. The tools on this page scan Entra ID tenants for privilege sprawl, stale credentials, policy gaps, and the escalation paths that manual reviews miss. I build with AI as my coding partner, and each tool runs against a test tenant I seeded with Terraform to simulate realistic scale. <span class="callout">Everything is designed to work against any live tenant via Microsoft Graph and produce reports you can hand to an auditor or a CISO.</span></p>
+  <p class="about-content" style="margin-top: 16px;"><strong>How I test:</strong> I check things live in my own lab tenants instead of going only by the docs. I use a control, a case where I already know the answer, so an empty result actually means something. When I can, I run the test again in a second tenant, and in my write-ups I now spell out what I tested and how far the result reaches. When a result went against my own finding, like an AI agent's self-activated role that turned out to do nothing, I published that too.</p>
   <div class="certs" style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap;">
     <span class="cert-tag">CompTIA Security+</span>
     <span class="cert-tag in-progress">SC-300 (in progress)</span>
