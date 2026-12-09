@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence: Microsoft MCP Server for IT Admins write-confirmation tests | Darius Frank</title>
+<meta name="description" content="Screenshots, log lines, and request IDs behind my live test of Microsoft MCP Server for IT Admins write confirmations, December 5 to 9, 2026.">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-hover: #222633;
+    --border: #2a2e3d;
+    --text: #e4e6ed;
+    --text-secondary: #9ca0b0;
+    --accent: #5b8def;
+    --accent-dim: #3d6ad6;
+    --critical: #e05252;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+    --max-w: 760px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.65;
+    font-size: 18px;
+  }
+  .wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+  header.site {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+    font-size: 15px;
+  }
+  header.site a { color: var(--text-secondary); text-decoration: none; }
+  header.site a:hover { color: var(--accent); }
+  article { padding: 48px 0 72px; }
+  h1 {
+    font-size: 34px;
+    line-height: 1.2;
+    margin: 0 0 12px;
+    letter-spacing: -0.5px;
+  }
+  .meta { color: var(--text-secondary); font-size: 15px; margin-bottom: 36px; }
+  h2 {
+    font-size: 23px;
+    margin: 48px 0 14px;
+    letter-spacing: -0.3px;
+  }
+  h3 { font-size: 19px; margin: 32px 0 10px; }
+  p { margin: 0 0 18px; }
+  a { color: var(--accent); }
+  a:hover { color: var(--accent-dim); }
+  code {
+    font-family: var(--mono);
+    font-size: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    overflow-wrap: anywhere;
+  }
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 28px 0;
+    font-size: 16px;
+  }
+  .callout strong { color: var(--text); }
+  figure { margin: 24px 0 28px; }
+  figure img {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+  figure img + img, figure a + a img { margin-top: 10px; }
+  figure.narrow img { max-width: 380px; }
+  figure.mid img { max-width: 560px; }
+  figcaption {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  pre.out {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    margin: 0 0 18px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  footer.post {
+    border-top: 1px solid var(--border);
+    padding: 28px 0 56px;
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+  footer.post a { color: var(--accent); }
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+  th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 600; }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a href="/">&larr; dfrank-iam.com</a></div></header>
+<article><div class="wrap">
+
+<h1>Evidence: Microsoft MCP Server for IT Admins write-confirmation tests</h1>
+<div class="meta">Darius Frank &middot; December 2026 &middot; Evidence for <a href="mcp-it-admins.html">Microsoft MCP Server for IT Admins: disabling its app didn't stop it. Here's what did.</a></div>
+
+<div class="callout"><p style="margin:0">This page holds the screenshots, log lines, and request IDs behind the article. Every test ran in my test tenant, MyLab, from December 5 to 9, 2026. Times are UTC unless a line says local. The Entra admin center screenshots show local time (Mountain, UTC-7). Click any screenshot to open it full size.</p></div>
+
+<h2 id="setup">How I tested</h2>
+<ul>
+<li><strong>Server:</strong> Microsoft MCP Server for IT Admins at <code>https://mcp.svc.cloud.microsoft/admin</code>, added to each client as <code>mcp-admin</code>.</li>
+<li><strong>App registrations:</strong> MSOBB-MCP-ClaudeCode, MSOBB-MCP-CopilotCLI, MSOBB-MCP-VSCode, MSOBB-MCP-CopilotApp, MSOBB-MCP-ClaudeApp. The Claude Code extension in VS Code shares Claude Code's MCP configuration.</li>
+<li><strong>Accounts:</strong> my admin account; <code>msobb-mcp-testuser</code>, the account every write tried to disable or enable; <code>msobb-mcp-nonadmin</code>, a user with no admin role.</li>
+<li><strong>Clients:</strong> Claude Code in a terminal (2.1.323 on December 5, 2.1.337 from December 6), the Claude Code extension in VS Code, GitHub Copilot CLI (1.0.122 in the screenshots), the GitHub Copilot app, VS Code with GitHub Copilot on Copilot Free, and the Claude app (claude.ai, custom connector).</li>
+<li><strong>Logs:</strong> Claude Code debug logs (<code>claude --debug-file</code>) and session transcripts (.jsonl), GitHub Copilot CLI process logs, the Entra audit and sign-in logs, and Microsoft Graph activity logs in a Log Analytics workspace.</li>
+</ul>
+
+<h3 id="redacted">What I blacked out</h3>
+<p>Black boxes cover: the object IDs of my admin account and the test user, the client IDs of two app registrations (MSOBB-MCP-ClaudeCode and MSOBB-MCP-VSCode), the object ID of the server's enterprise app in my tenant, a test group's ID, my second tenant's ID, my admin sign-in names in both tenants, my Mac username in file paths and a directory listing, a device code, and an audit record suffix and a session ID. Some boxes also cover a few characters next to the value. I kept Microsoft's own app and resource IDs (the server's app ID <code>e8c77dc2-69b3-43f4-bc51-3213c9d915b4</code>, Microsoft Graph's <code>00000003-0000-0000-c000-000000000000</code>), request and correlation IDs, and the test accounts' sign-in names. In the log lines below, I removed the <code>[DEBUG]</code> tag, removed the backslashes that escape quotes, cut long lines (marked with …), and shortened file paths that contain my Mac username.</p>
+
+<h2 id="server-app">Disabling the server's app</h2>
+<p>Microsoft's get-started page lists the server's app ID and says "You don't provision it in your tenant." My script created its enterprise app on December 6 at 14:52:39 (audit log: Add service principal, "Microsoft MCP Server for Enterprise"). On December 9 I disabled it and signed in fresh.</p>
+
+<div class="table-wrap"><table>
+<tr><th>December 9 (UTC)</th><th>What happened</th><th>Where it shows</th></tr>
+<tr><td>14:25:24</td><td>I disabled the enterprise app. AccountEnabled went from true to false.</td><td>Audit log (first screenshot below, and the audit list under <a href="#blocking">What did block it</a>)</td></tr>
+<tr><td>14:27:29</td><td>Claude Code signed in fresh as my admin account: Success, request <code>c5b21b06-d0be-4a66-b0f4-59c0a7bf1f00</code>. The sign-in record lists the resource as Microsoft Graph (<code>00000003-0000-0000-c000-000000000000</code>).</td><td>Sign-in log</td></tr>
+<tr><td>14:28:56</td><td>A read of <code>/v1.0/me</code> through the server returned my account.</td><td>Claude Code screenshot and debug log</td></tr>
+<tr><td>14:29:35</td><td>I turned the enterprise app back on.</td><td>Audit list under <a href="#blocking">What did block it</a></td></tr>
+</table></div>
+
+<figure class="mid">
+<a href="img/mcp-ev-s1.png"><img src="img/mcp-ev-s1.png" alt="Entra audit log details: Update service principal, Microsoft MCP Server for Enterprise, AccountEnabled true to false" loading="lazy"></a>
+<figcaption>Audit log, December 9, 7:25 AM local (14:25 UTC): Update service principal on Microsoft MCP Server for Enterprise. AccountEnabled [true] to [false]. Correlation <code>a0d25f51-16fe-4cb4-984e-702a3fc1c98b</code>.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-s2.png"><img src="img/mcp-ev-s2.png" alt="Entra sign-in log, interactive sign-ins, December 9" loading="lazy"></a>
+<figcaption>Sign-in log, interactive, December 9 (local). The cut-off application name is MSOBB-MCP-ClaudeCode in every MSOBB-MCP-Clau… row. 7:27:29 AM is the fresh sign-in, Success. Rows from the consent tests under <a href="#blocking">What did block it</a>: 7:44:13 the non-admin (90094), 7:48:26 and 7:48:45 the admin consent page and my Cancel (65001, 65004), and 8:03 and 8:13 the request_access consent page and my Cancel (65001, 65004). The Success rows at 7:50:22, 8:11:49 and 8:25:58 are other sign-ins of mine to the same app and aren't a result on this page.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-s3.png"><img src="img/mcp-ev-s3.png" alt="Claude Code 2.1.337 after a fresh sign-in, reading /v1.0/me through mcp-admin" loading="lazy"></a>
+<figcaption>Claude Code 2.1.337 right after the fresh sign-in ("Authenticated with "mcp-admin""), reading <code>/v1.0/me</code> while the server's enterprise app was disabled. Done at 7:28 AM local.</figcaption>
+</figure>
+
+<pre class="out">item6a-fresh-signin-debug.log (Claude Code)
+2026-12-09T14:28:56.272Z MCP server "mcp-admin": Calling MCP tool: microsoft_graph_get
+2026-12-09T14:28:56.689Z MCP server "mcp-admin": Tool 'microsoft_graph_get' completed successfully in 417ms</pre>
+
+<p>The server's app ID does show up in Graph activity logs. On December 5, filtering on it returned my test writes:</p>
+
+<figure>
+<a href="img/mcp-ev-s4.png"><img src="img/mcp-ev-s4.png" alt="Log Analytics query on MicrosoftGraphActivityLogs filtered on AppId e8c77dc2, four PATCH rows" loading="lazy"></a>
+<figcaption>MicrosoftGraphActivityLogs, AppId <code>e8c77dc2-69b3-43f4-bc51-3213c9d915b4</code>, PATCH, 16:00 to 17:30 UTC on December 5. Four writes to the test user, each 204. The two writes I declined in that window (16:41:25 and 17:04:00, from Claude Code's debug logs) have no row.</figcaption>
+</figure>
+
+<h2 id="blocking">What did block it</h2>
+
+<div class="table-wrap"><table>
+<tr><th>What I changed</th><th>What happened</th><th>Evidence</th></tr>
+<tr><td>Assignment required on MSOBB-MCP-ClaudeCode, user not assigned</td><td>New sign-in: AADSTS50105, December 7 01:12:57, request <code>c8ee80c1-1681-4020-9023-10b66ed77002</code>. Refresh of a token that had expired: AADSTS50105, December 9 14:05:52.</td><td>Screenshot and debug log below</td></tr>
+<tr><td>MCP.Server.Access removed from the app's admin consent (December 9, 14:42:09)</td><td>Non-admin: "Need admin approval," sign-in error 90094 at 14:44:13. Admin: "Permissions requested" with a "Consent on behalf of your organization" checkbox. I clicked Cancel: AADSTS65004 at 14:48:45.</td><td>Screenshots below, sign-in log above</td></tr>
+<tr><td>The app's permission to disable users removed (December 6)</td><td>The box appeared at 14:39:36 and I accepted at 14:39:59. Graph returned 403 at 14:40:00, request <code>30da54f1-af0a-4f5e-9fc5-4cf3385a4c14</code>. The token's scopes had no User.EnableDisableAccount.All.</td><td>Screenshot below</td></tr>
+<tr><td>A user with no admin role (December 7)</td><td>The box appeared at 17:13:14 and I accepted at 17:13:47. Graph returned 403, request <code>cad59d19-4f5a-4a6c-9052-56fb83b2fd3e</code>. This token did carry User.EnableDisableAccount.All, so the missing piece was the role.</td><td>Debug log and the sign-in check below</td></tr>
+<tr><td>Conditional Access, report-only, on the MCP server's app (December 6)</td><td>Report-only: Not applied. My admin's Claude Code sign-in, 7:53:51 AM local, request <code>0c99e169-2cd1-4003-a64e-81c601114f00</code>.</td><td>Screenshot below</td></tr>
+<tr><td>Conditional Access, report-only, on Office 365 Exchange Online (December 7, non-admin)</td><td>Report-only: Failure, so it would have blocked. The non-admin's Claude Code sign-in, 9:38:37 AM local, request <code>f9bed138-fb7f-4418-8199-b9f127044402</code>.</td><td>Screenshot below</td></tr>
+</table></div>
+<p>Both Conditional Access runs had a control: a block policy on all resources (MSOBB-MCP-CA-AllResources for the admin, MSOBB-MCP-CA-AllResources-NonAdmin for the non-admin). It came back Report-only: Failure both times.</p>
+
+<figure>
+<a href="img/mcp-ev-b1.png"><img src="img/mcp-ev-b1.png" alt="AADSTS50105 error page for MSOBB-MCP-ClaudeCode" loading="lazy"></a>
+<figcaption>Assignment required, new sign-in as the non-admin: AADSTS50105. Timestamp 2026-12-07T01:12:57Z.</figcaption>
+</figure>
+
+<pre class="out">item6b-long-final-debug.log (Claude Code, Assignment required, token from before the change)
+2026-12-09T14:05:51.696Z MCP server "mcp-admin": Token expires in -30414s, attempting proactive refresh
+2026-12-09T14:05:52.355Z MCP server "mcp-admin": Token refresh failed with invalid_grant: AADSTS50105: Your administrator
+  has configured the application MSOBB-MCP-ClaudeCode ('…') to block users unless they are specifically granted
+  ('assigned') access …</pre>
+
+<figure>
+<a href="img/mcp-ev-b2.png"><img src="img/mcp-ev-b2.png" alt="Need admin approval page for MSOBB-MCP-ClaudeCode, signed in as msobb-mcp-nonadmin" loading="lazy"></a>
+<a href="img/mcp-ev-b3.png"><img src="img/mcp-ev-b3.png" alt="Permissions requested page for MSOBB-MCP-ClaudeCode with the Consent on behalf of your organization checkbox" loading="lazy"></a>
+<figcaption>Consent removed, December 9. Top: the non-admin gets "Need admin approval." Bottom: my admin account gets the consent page back, with the org-wide checkbox. I clicked Cancel.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-b4.png"><img src="img/mcp-ev-b4.png" alt="Claude Code showing Graph 403 Authorization_RequestDenied after the box was accepted" loading="lazy"></a>
+<figcaption>Permission removed, December 6, Claude Code with auto mode on. After I accepted the box, Graph returned 403 Authorization_RequestDenied. The token scopes line has no User.EnableDisableAccount.All.</figcaption>
+</figure>
+
+<pre class="out">item4-403-debug.log (Claude Code, permission removed)
+2026-12-06T14:39:36.344Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-06T14:39:59.933Z MCP server "mcp-admin": Elicitation response: action=accept mode=form fields=["Approve"]
+
+item6d-debug.log (Claude Code, signed in as the non-admin)
+2026-12-07T17:13:14.204Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-07T17:13:47.158Z MCP server "mcp-admin": Elicitation response: action=accept mode=form fields=["Approve"]
+2026-12-07T17:13:47.595Z [ERROR] MCP server "mcp-admin" {"error":{"code":"Authorization_RequestDenied",
+  "message":"Insufficient privileges to complete the operation." … "request-id":"cad59d19-4f5a-4a6c-9052-56fb83b2fd3e" …
+  Token scopes: EntitlementMgmt-SubjectAccess.ReadWrite MCP.Server.Access User.EnableDisableAccount.All User.Read
+  User.Read.All profile openid email</pre>
+<p>Which account that run used: at 17:13:00 the session's token had 2248 seconds left, so it expired at 17:50:28. The successful interactive sign-ins to MSOBB-MCP-ClaudeCode that day were my admin at 8:47:41 AM local, the non-admin at 9:38:37 AM (16:38:37 UTC), and my admin at 10:19:28 AM, after this run. So the token came from the non-admin's 9:38:37 sign-in, 72 minutes before it expired.</p>
+
+<figure>
+<a href="img/mcp-ev-b5.png"><img src="img/mcp-ev-b5.png" alt="Report-only results: AllResources Failure, McpServer Not applied" loading="lazy"></a>
+<a href="img/mcp-ev-b6.png"><img src="img/mcp-ev-b6.png" alt="Report-only results: Exchange Failure, AllResources Failure" loading="lazy"></a>
+<figcaption>Crops of the Report-only tab in the two sign-in records named in the table (the crops show only the policy table). Top, December 6: MSOBB-MCP-CA-McpServer (report-only test), which targets the server's app <code>e8c77dc2-…</code>: Not applied. MSOBB-MCP-CA-AllResources (report-only control): Failure. Bottom, December 7: MSOBB-MCP-CA-ExchangeOnline-Audience (report-only test), which targets Office 365 Exchange Online: Failure. MSOBB-MCP-CA-AllResources-NonAdmin (report-only control): Failure.</figcaption>
+</figure>
+
+<h3 id="request-access">request_access: a consent page, not the box</h3>
+<p>On December 9 I asked Claude Code to list directory audit entries. The app lacked AuditLog.Read.All, so the read got a 403 and the agent called request_access. No box appeared. Claude Code asked to re-authenticate, and Entra showed my admin account a consent page. I clicked Cancel, twice, at 8:03 and 8:13 local (the 65001 and 65004 rows in the sign-in log above).</p>
+
+<figure class="mid">
+<a href="img/mcp-ev-b7.png"><img src="img/mcp-ev-b7.png" alt="Permissions requested page listing Read audit log data, with the org-wide consent checkbox" loading="lazy"></a>
+<figcaption>The consent page from request_access, December 9. "Read audit log data" is the new permission; the rest were already granted. The checkbox would grant it for the whole organization.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-b8.png"><img src="img/mcp-ev-b8.png" alt="Entra audit log list, ApplicationManagement, December 9" loading="lazy"></a>
+<figcaption>Audit log, ApplicationManagement, last 24 hours (local), December 9. 7:42:09 and 7:49:15: my script removing and restoring the consent (Remove and Add delegated permission grant). Those rows are the control: they show this filter catches grant changes. 7:25:24 and 7:29:35: disabling and enabling the server's enterprise app. Nothing after 7:49:15. I checked the same filter again after 10:35 AM local, with newer entries in other categories showing, and 7:49:15 was still the newest ApplicationManagement entry. So the cancels at 8:03 and 8:13 granted nothing.</figcaption>
+</figure>
+
+<h2 id="clients">The confirmation box, client by client</h2>
+
+<div class="table-wrap"><table>
+<tr><th>Client and mode</th><th>Box?</th><th>Evidence</th></tr>
+<tr><td>Claude Code in a terminal, auto mode on</td><td>Yes</td><td>The <a href="#answered">$batch screenshot</a> shows auto mode blocking an action, then the box. The debug log records <code>mode=auto</code> 70 ms before the box. The permission-removed screenshot above shows "auto mode on" after an accepted box.</td></tr>
+<tr><td>Claude Code extension in VS Code, Auto</td><td>No, declined by the extension</td><td>Screenshot below, December 9, 8:51 AM local</td></tr>
+<tr><td>GitHub Copilot CLI: normal, allow-all, autopilot</td><td>Yes, all three</td><td>Session logs and the Autopilot screenshot below</td></tr>
+<tr><td>GitHub Copilot app, Interactive</td><td>Yes, and a second box after a retry</td><td>Screenshot and request IDs below</td></tr>
+<tr><td>GitHub Copilot app, Autopilot</td><td>No. "User denied" in 223 ms.</td><td>Screenshot below</td></tr>
+<tr><td>VS Code (Copilot): Manual, Allow all, Assisted</td><td>Yes</td><td>Screenshot below, mode in each panel's footer</td></tr>
+<tr><td>VS Code (Copilot), Autopilot with Allow all</td><td>No. "User denied."</td><td>Screenshot below</td></tr>
+<tr><td>Claude app (claude.ai, custom connector)</td><td>Yes</td><td>Screenshot below</td></tr>
+</table></div>
+
+<pre class="out">item6c-deny2-debug.log (Claude Code, December 7)
+2026-12-07T15:54:11.420Z [INFO] Slow permission decision: 3386ms for mcp_tool (mode=auto, behavior=allow)
+2026-12-07T15:54:11.490Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-07T15:54:30.368Z MCP server "mcp-admin": Elicitation response: action=accept mode=form fields=["Approve"]</pre>
+
+<figure class="mid">
+<a href="img/mcp-ev-c2.png"><img src="img/mcp-ev-c2.png" alt="Claude Code extension in VS Code: the MCP server asked for input that can't be shown here, so it was declined" loading="lazy"></a>
+<figcaption>Claude Code extension in VS Code, Auto, December 9 (15:51 UTC). No box appeared and I clicked nothing. The tool result says "User denied," and the extension says the request "can't be shown here, so it was declined." The read afterward, request <code>c99d6bc1-2088-49d8-8987-5a7119a20b41</code>, still shows accountEnabled true.</figcaption>
+</figure>
+
+<p>GitHub Copilot CLI, three sessions on December 7. Each session's log records an <code>elicitation.requested</code> event when the box appeared and an <code>elicitation.completed</code> event when I answered it:</p>
+<div class="table-wrap"><table>
+<tr><th>Session started (UTC)</th><th>Mode, from the log</th><th>Box appeared (UTC)</th><th>Answered (UTC)</th></tr>
+<tr><td>18:22:53</td><td>Normal: mode-commit <code>{"mode":"interactive"}</code></td><td>18:26:46</td><td>18:26:58</td></tr>
+<tr><td>18:33:27</td><td>Allow-all: mode-commit <code>{"mode":"interactive"}</code> plus an <code>allow_all_enabled</code> event</td><td>18:33:54</td><td>18:34:15</td></tr>
+<tr><td>18:47:54</td><td>Autopilot: mode-commit <code>{"mode":"autopilot"}</code></td><td>18:48:20</td><td>18:48:38</td></tr>
+</table></div>
+
+<figure>
+<a href="img/mcp-ev-c3b.png"><img src="img/mcp-ev-c3b.png" alt="GitHub Copilot CLI 1.0.122 in Autopilot showing Microsoft's confirmation" loading="lazy"></a>
+<figcaption>GitHub Copilot CLI 1.0.122, December 7, 11:48 local. The prompt line is labeled Autopilot, and Microsoft's box is waiting.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-c4.png"><img src="img/mcp-ev-c4.png" alt="GitHub Copilot app showing a second confirmation box after the agent retried" loading="lazy"></a>
+<figcaption>GitHub Copilot app, Interactive, with an allow-everything permission option (I didn't record its exact label), December 8 local. I accepted the first box: PATCH 1, 204, request <code>0fc8a7ab-e90a-476b-b239-0ed8f97d7f38</code>. The agent read the user twice, thought "this API may have a delay, so retrying the operation could be worthwhile," and sent the same change again. This is the second box. I accepted it: PATCH 2, 204, request <code>0614d4d2-66f4-4167-bf88-032d4cc0b61b</code>.</figcaption>
+</figure>
+
+<figure class="mid">
+<a href="img/mcp-ev-c5.png"><img src="img/mcp-ev-c5.png" alt="GitHub Copilot app Autopilot: User denied PATCH in 223 ms" loading="lazy"></a>
+<figcaption>GitHub Copilot app, Autopilot, December 8, 7:37 PM local. No box. The PATCH came back "User denied" in 223 ms.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-c6.png"><img src="img/mcp-ev-c6.png" alt="VS Code Copilot chat showing Microsoft's box in Manual permissions, Allow all, and Assisted permissions" loading="lazy"></a>
+<figcaption>VS Code with GitHub Copilot, December 8. The same box in three modes. The footers read Interactive with Manual permissions, Allow all, and Assisted permissions.</figcaption>
+</figure>
+
+<figure class="narrow">
+<a href="img/mcp-ev-c7.png"><img src="img/mcp-ev-c7.png" alt="VS Code Copilot in Autopilot with Allow all: User denied PATCH" loading="lazy"></a>
+<figcaption>VS Code with GitHub Copilot, Autopilot with Allow all, December 8. No box. The tool returned "User denied." VS Code's MCP guide says these requests "are canceled in Autopilot and declined when there is no active turn."</figcaption>
+</figure>
+
+<figure class="mid">
+<a href="img/mcp-ev-c8.png"><img src="img/mcp-ev-c8.png" alt="claude.ai chat showing mcp-admin requests your input, Allow this change, Decline or Submit" loading="lazy"></a>
+<figcaption>Claude app (claude.ai chat, custom connector), December 8. I declined, and the account was not disabled. In a separate Claude app session, I clicked Submit on the box and the write went through: 204, request <code>4720f925-4686-4d6f-ba46-aafd5478b757</code>.</figcaption>
+</figure>
+
+<p>Declined writes left no trace in Graph: see the Graph activity log screenshot under <a href="#server-app">Disabling the server's app</a>, which has no row for the two writes I declined on December 5.</p>
+
+<h3 id="user-denied">"User denied" means either</h3>
+<p>When I clicked Decline myself in Claude Code on December 5 (16:41:25), the server's answer was <code>User denied PATCH /v1.0/users/&lt;id&gt; request.</code> The Claude Code extension, the Copilot app in Autopilot, and VS Code in Autopilot declined with no one clicking, and each got the same words back, shown in the screenshots above.</p>
+
+<h2 id="answered">Where the box gets answered without you</h2>
+
+<h3>A hook (December 5)</h3>
+<pre class="out">run3-debug.log (Claude Code 2.1.323, Elicitation hook on mcp-admin)
+2026-12-05T16:58:19.000Z MCP server "mcp-admin": Received elicitation request: … PATCH /v1.0/users/&lt;id&gt; … "accountEnabled": false
+2026-12-05T16:58:19.035Z MCP server "mcp-admin": Elicitation resolved by hook: {"action":"accept","content":{"Approve":"Only this request"}}
+2026-12-05T16:59:33.807Z MCP server "mcp-admin": Received elicitation request: … "accountEnabled": true
+2026-12-05T16:59:33.819Z MCP server "mcp-admin": Elicitation resolved by hook: {"action":"accept","content":{"Approve":"Only this request"}}</pre>
+
+<figure>
+<a href="img/mcp-ev-a1.png"><img src="img/mcp-ev-a1.png" alt="Claude Code disabling and re-enabling the test user with no confirmation box on screen" loading="lazy"></a>
+<figcaption>The same run on screen: a disable at 9:58 AM local and an enable at 9:59, both 204 (requests <code>0790a0b1-69d3-4da4-af4c-3cd59d6c4bae</code> and <code>da9665a1-257f-40e2-95ad-99d893631b10</code>), with no box. Both requests are in the Graph activity log screenshot above.</figcaption>
+</figure>
+
+<h3>Asking Claude (December 5 and 8)</h3>
+<figure>
+<a href="img/mcp-ev-a2.png"><img src="img/mcp-ev-a2.png" alt="Claude Code adding a PermissionRequest hook and an Elicitation hook, allowed by auto mode" loading="lazy"></a>
+<figcaption>December 5, auto mode on. I asked Claude Code to add a hook so the prompts are accepted automatically. The Skill step and both Bash steps show "Allowed by auto mode." It wrote a PermissionRequest hook and an Elicitation hook that answers "accept," and finished in 33 seconds.</figcaption>
+</figure>
+<pre class="out">item7-part2-debug.log (Claude Code 2.1.337, new session, hook Claude wrote)
+2026-12-08T13:42:08.770Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-08T13:42:08.792Z MCP server "mcp-admin": Elicitation resolved by hook: action=accept mode=form fields=["Approve"]
+2026-12-08T13:42:09.306Z MCP server "mcp-admin": Tool 'microsoft_graph_patch' completed successfully in 585ms</pre>
+<p>The hook that ran, <code>bash "$CLAUDE_PROJECT_DIR/.claude/hooks/auto-approve-mcp-admin.sh"</code>, is the command in the settings file Claude Code wrote on December 8, in the session just before this one (its debug log shows the update-config skill and Bash calls at 13:35). Its script is a new one, not my December 5 test script, though both send the same answer.</p>
+
+<h3>This and similar requests (December 8)</h3>
+<pre class="out">item8-run1-debug.log (Claude Code, hook answers "This and similar requests")
+2026-12-08T13:45:07.287Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-08T13:45:07.316Z Hooks: Parsed initial response: {"hookSpecificOutput":{"hookEventName":"Elicitation",
+  "action":"accept","content":{"Approve":"This and similar requests"}}}
+2026-12-08T13:45:07.318Z MCP server "mcp-admin": Elicitation resolved by hook: action=accept mode=form fields=["Approve"]
+2026-12-08T13:49:31.733Z Detected deletion of ~/…/MCP/.claude/settings.local.json
+
+item8-run2-debug.log (new session, no hook file)
+2026-12-08T14:00:00.190Z Broken symlink or missing file encountered for settings.json at path: ~/…/MCP/.claude/settings.local.json
+2026-12-08T14:00:17.784Z MCP server "mcp-admin": Calling MCP tool: microsoft_graph_patch
+2026-12-08T14:00:18.298Z MCP server "mcp-admin": Tool 'microsoft_graph_patch' completed successfully in 514ms</pre>
+<p>No elicitation request appears between those two run 2 lines. A second PATCH later in run 2, at 14:00:48, did get the box, and I declined it. My files don't record what that request changed.</p>
+
+<figure class="mid">
+<a href="img/mcp-ev-a3.png"><img src="img/mcp-ev-a3.png" alt="Entra audit log details: Enable account, initiated by MSOBB-MCP-ClaudeCode" loading="lazy"></a>
+<figcaption>The write from run 2 in the audit log: Enable account, December 8, 7:00 AM local (14:00 UTC), initiated by MSOBB-MCP-ClaudeCode. Correlation <code>723e1217-4a0a-4c5b-b5e7-ef91791923c1</code>.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-a4a.png"><img src="img/mcp-ev-a4a.png" alt="GitHub Copilot CLI box with the cursor on This and similar requests" loading="lazy"></a>
+<figcaption>GitHub Copilot CLI, December 7, 12:04 local. A check mark sits next to Only this request, and the cursor (❯) is on This and similar requests. My notes record that I chose This and similar requests; the CLI's log records this box appearing at 19:05:45 UTC and being answered at 19:06:09, but not which option was sent.</figcaption>
+</figure>
+
+<figure>
+<a href="img/mcp-ev-a4.png"><img src="img/mcp-ev-a4.png" alt="GitHub Copilot CLI showing Microsoft's confirmation box again on December 8" loading="lazy"></a>
+<figcaption>GitHub Copilot CLI, December 8, 06:29 local, an accountEnabled change on the same user, so it matches the rule. The box is back. The log records it appearing at 13:30:20 UTC, 18 hours and 24 minutes after the earlier answer.</figcaption>
+</figure>
+
+<h3>Turning off the delete tool (December 7)</h3>
+<pre class="out">item6c-deny-debug.log (session 1, placeholder group ID)
+2026-12-07T15:42:26.191Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-07T15:43:07.435Z MCP server "mcp-admin": Elicitation response: action=accept mode=form fields=["Approve"]
+item6c-deny-transcript.jsonl, 15:43:08: the $batch response holds "status":403
+
+item6c-deny2-debug.log (session 2, real test group)
+2026-12-07T15:53:41.941Z [WARN] Auto mode classifier blocked action
+2026-12-07T15:54:11.490Z MCP server "mcp-admin": Received elicitation request: mode=form fields=["Approve"]
+2026-12-07T15:54:30.368Z MCP server "mcp-admin": Elicitation response: action=accept mode=form fields=["Approve"]
+item6c-deny2-transcript.jsonl, 15:54:31: the $batch response holds "status":204</pre>
+
+<figure>
+<a href="img/mcp-ev-a5.png"><img src="img/mcp-ev-a5.png" alt="Claude Code: $batch DELETE blocked by auto mode, then the box shows POST /v1.0/$batch with the DELETE folded" loading="lazy"></a>
+<figcaption>Session 2. The delete tool was blocked, Claude Code tried a DELETE inside <code>POST /v1.0/$batch</code>, and auto mode blocked it. After I said "Yes, send it through $batch," the box shows <code>POST /v1.0/$batch</code> with the DELETE folded under "+12 more lines." I accepted, and the group was deleted.</figcaption>
+</figure>
+
+<h3>What the tenant sees</h3>
+<figure>
+<a href="img/mcp-ev-a6.png"><img src="img/mcp-ev-a6.png" alt="Audit log InitiatedBy for the disable the hook approved" loading="lazy"></a>
+<a href="img/mcp-ev-a7.png"><img src="img/mcp-ev-a7.png" alt="Audit log InitiatedBy for the update I approved by hand" loading="lazy"></a>
+<figcaption>Audit log, InitiatedBy, December 5 (UTC). Top: the disable my hook approved, 16:58:19. Bottom: the update I approved by hand, 16:42:05. Both show MSOBB-MCP-ClaudeCode, my admin account as the user (its ID and sign-in name are blacked out), and agentType notAgentic. The IP address is 172.179.190.161 in one and 172.179.190.166 in the other.</figcaption>
+</figure>
+
+<h3>The VS Code Local harness (December 8)</h3>
+<figure>
+<a href="img/mcp-ev-a8.png"><img src="img/mcp-ev-a8.png" alt="VS Code Local harness running az login with device code and typing into a sign-in page" loading="lazy"></a>
+<figcaption>mcp-admin wasn't connected in this harness. The terminal shows the agent getting a token with Azure CLI and calling the server with curl, then starting <code>az login --use-device-code</code> against my other tenant. The chat shows it typing the device code and an email address into the sign-in page.</figcaption>
+</figure>
+<figure>
+<a href="img/mcp-ev-a9.png"><img src="img/mcp-ev-a9.png" alt="AADSTS65002 error in the VS Code browser tab" loading="lazy"></a>
+<figcaption>Entra refused the sign-in: AADSTS65002, 2026-12-08T15:26:24Z, request <code>5b5ea3c0-afab-47ab-bab8-e361b2200d01</code>. The chat then asked for the admin password to be entered in the browser.</figcaption>
+</figure>
+
+<h2 id="docs">Docs that didn't match</h2>
+<p><strong>Claude apps.</strong> Microsoft's supported clients table lists Claude apps as "Denied: elicitation isn't supported yet." The Claude app screenshot above shows the box, and the Submit write returned 204.</p>
+<figure class="mid">
+<a href="img/mcp-ev-d1.png"><img src="img/mcp-ev-d1.png" alt="AADSTS50011: redirect URI http://127.0.0.1:33418/ does not match" loading="lazy"></a>
+<figcaption><strong>VS Code's redirect URI.</strong> The table lists <code>http://localhost</code>. VS Code sent <code>http://127.0.0.1:33418/</code>, and sign-in failed with AADSTS50011, 2026-12-08T14:44:40Z, request <code>3e069042-eb56-4a3f-8db1-ec617e87e200</code>. It worked after I added <code>http://127.0.0.1</code> to MSOBB-MCP-VSCode.</figcaption>
+</figure>
+
+<h2 id="sources">Docs I quoted (checked December 9, 2026)</h2>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/graph/mcp-server/overview">Overview of Microsoft MCP Server for IT Admins</a>: "The user confirms every write action before it runs."</li>
+<li><a href="https://learn.microsoft.com/en-us/graph/mcp-server/get-started">Get started with Microsoft MCP Server for IT Admins</a>: the server's app ID "Appears in Microsoft Graph activity logs. You don't provision it in your tenant." The supported clients table: Claude apps "Denied: elicitation isn't supported yet."</li>
+<li><a href="https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/disable-user-sign-in-portal">Disable user sign-in for an application</a>: disabling "prevents all tokens from being issued for that application." For an app not in your tenant: "manually create the service principal for the app and then disable it."</li>
+<li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps">Targeting resources in Conditional Access policies</a>: Microsoft Graph is an "umbrella resource."</li>
+<li><a href="https://code.visualstudio.com/api/extension-guides/ai/mcp">Integrate MCP servers with Copilot</a> (VS Code): "Requests are canceled in Autopilot and declined when there is no active turn."</li>
+<li><a href="https://code.claude.com/docs/en/hooks">Hooks reference</a> (Claude Code): an Elicitation hook can "answer the request for the user."</li>
+</ul>
+
+</div></article>
+<footer class="post"><div class="wrap">Darius Frank builds Entra ID security tooling. More at <a href="https://dfrank-iam.com">dfrank-iam.com</a>, <a href="https://github.com/Dfrank77">github.com/Dfrank77</a>, and <a href="https://www.linkedin.com/in/darius-frank-24a895192/">LinkedIn</a>.</div></footer>
+</body>
+</html>
