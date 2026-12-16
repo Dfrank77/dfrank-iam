@@ -435,7 +435,7 @@ footer .copy {
 <div class="hero">
   <h1>IAM security tooling<br>for Microsoft Entra ID</h1>
   <p class="subtitle">Scanners, audit engines, and visualizations I built to surface the privilege sprawl, stale workload identities, and policy gaps that manual reviews miss. Five tools and a shared library, all scanning tenants via Microsoft Graph.</p>
-  <p class="subtitle" style="margin-top: 14px;">Career changer: 15 years in hospitality, then IT and security since 2023. 8 changes merged into Maester and 4 articles featured in Entra.News.</p>
+  <p class="subtitle" style="margin-top: 14px;">Career changer: 15 years in hospitality, then IT and security since 2023. 15 changes merged into Maester and 5 articles featured in Entra.News.</p>
   <p class="subtitle" style="margin-top: 14px; color: var(--accent); font-size: 15px;">Currently open to IAM, security, and IT roles.</p>
   <div class="links">
     <a href="resume.pdf">Resume</a>
@@ -466,7 +466,7 @@ footer .copy {
       <div class="tool-card-content">
         <h3><a href="https://github.com/maester365/maester">Maester</a></h3>
         <div class="tool-tagline">Open-source Microsoft Entra / M365 security testing framework &middot; Contributor, Oct. 2026 &ndash; Present</div>
-          <p><strong>Merged (8)</strong></p>
+          <p><strong>Merged (15)</strong></p>
           <p>MT.1224: flags Microsoft-managed Conditional Access policies still in report-only before Microsoft auto-enables them (<a href="https://github.com/maester365/maester/pull/2395">#2395</a>)</p>
         
           <p>MT.1210: extended to read PIM-eligible directory role assignments on AI agent users (<a href="https://github.com/maester365/maester/pull/2403">#2403</a>)</p>
@@ -480,16 +480,14 @@ footer .copy {
           <p>MT.1252: new test that flags apps scoped with Exchange RBAC for Applications that also hold the same or a broader permission tenant-wide (<a href="https://github.com/maester365/maester/pull/2506">#2506</a>, <a href="exchange-rbac-overlap.html">write-up</a>, featured in Entra.News #173)</p>
         
           <p>MT.1260: flags high-risk users left unremediated in Entra ID Protection; the first completed item from the maintainer's risk-signals epic (<a href="https://github.com/maester365/maester/pull/2609">#2609</a>)</p>
+          <p>Monthly automation that saves Microsoft's list of permissions blocked for agents and flags when MT.1223 is still watching one that's now blocked for both application and delegated use (<a href="https://github.com/maester365/maester/pull/2637">#2637</a>)</p>
           <p>MT.1260: fix that removes a severity raise the check claimed but never applied (<a href="https://github.com/maester365/maester/pull/2710">#2710</a>)</p>
-          <p style="margin-top: 14px;"><strong>In review (8)</strong></p>
-          <p>MT.1284: high-risk agents left unremediated in Entra ID Protection (<a href="https://github.com/maester365/maester/pull/2832">#2832</a>)</p>
-          <p>MT.1285: medium-risk agents left unremediated in Entra ID Protection (<a href="https://github.com/maester365/maester/pull/2833">#2833</a>)</p>
+          <p>MT.1284: flags high-risk agents left unremediated in Entra ID Protection (<a href="https://github.com/maester365/maester/pull/2832">#2832</a>)</p>
+          <p>MT.1285: flags medium-risk agents left unremediated in Entra ID Protection (<a href="https://github.com/maester365/maester/pull/2833">#2833</a>)</p>
           <p>MT.1036: fix so the check also reads agent identity and agent user exclusions (<a href="https://github.com/maester365/maester/pull/2836">#2836</a>)</p>
-          <p>MT.1261: medium-risk users left unremediated (<a href="https://github.com/maester365/maester/pull/2688">#2688</a>)</p>
-          <p>MT.1262: high-risk service principals left unremediated (<a href="https://github.com/maester365/maester/pull/2689">#2689</a>)</p>
-          <p>MT.1263: medium-risk service principals left unremediated (<a href="https://github.com/maester365/maester/pull/2704">#2704</a>)</p>
-          <p>MT.1264: one result per Microsoft Secure Score improvement action (<a href="https://github.com/maester365/maester/pull/2672">#2672</a>)</p>
-          <p>Monthly automation that keeps the agent high-risk permission check in sync with Microsoft's blocked-for-agents list (<a href="https://github.com/maester365/maester/pull/2637">#2637</a>)</p>
+          <p>MT.1005: fix that skips Conditional Access policies that target agent users, so they aren't reported as missing an emergency access exclusion that can't be added (<a href="https://github.com/maester365/maester/pull/2903">#2903</a>)</p>
+          <p>Secure Score: adds Microsoft Secure Score as a framework and maps the Maester tests that check exactly what a Secure Score improvement action checks (<a href="https://github.com/maester365/maester/pull/2948">#2948</a>)</p>
+          <p>ORCA: Defender for Office 365 checks now skip, with a reason, when ORCA didn't detect Defender for Office 365, instead of running on settings that were never read (<a href="https://github.com/maester365/maester/pull/2951">#2951</a>)</p>
         <div class="tech-tags">
           <span>PowerShell</span>
           <span>Pester</span>
@@ -615,7 +613,7 @@ footer .copy {
     <div class="tool-card">
       <div class="tool-card-content">
         <h3><a href="mcp-it-admins.html">Microsoft MCP Server for IT Admins: disabling its app didn't stop it. Here's what did.</a></h3>
-        <div class="tool-tagline">Microsoft MCP Server for IT Admins &middot; tested live &middot; Dec. 2026</div>
+        <div class="tool-tagline">Microsoft MCP Server for IT Admins &middot; tested live &middot; Featured in Entra.News #179 &middot; Dec. 2026</div>
       </div>
     </div>
     <div class="tool-card">
