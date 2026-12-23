@@ -1,5 +1,6 @@
 // Serves the site normally, and saves page views to Workers KV.
 // Bots are not saved at all. Every other view is saved and labeled so real readers stand out.
+// Hosting views that never engage delete themselves after an hour; everything else is kept 90 days.
 //   visitor          a real browser that engaged with the page (stayed visible 3s, or scrolled, clicked, tapped, typed)
 //   no-engagement    looked like a browser on a normal network, but never engaged (mostly disguised crawlers)
 //   hosting-network  looked like a browser on a VPN, relay, cloud or big-company network, and never engaged
@@ -15,11 +16,17 @@
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|headless|monitor|scan|check|http-client|axios|fetch\//i;
 
 // Whole words only, so "tor" no longer matches names like "Victoria".
-const HOSTING = /\b(amazon|google llc|google cloud|microsoft|oracle|digitalocean|linode|ovh|hetzner|m247|vultr|contabo|choopa|datacamp|leaseweb|psychz|cogent|hurricane electric|internap|rackspace|packet|equinix|servercentral|colocrossing|1337 services|custodian|collyer quay|techoff|fine group|sundance international|techties|code200|tzulo|palo alto networks|tor|private internet|nord|surfshark|mullvad|cyberghost|cloudflare|akamai|fastly|datacenter|data center|hosting|server|servers|cloud|vps)\b/i;
+const HOSTING = /\b(amazon|google llc|google cloud|microsoft|oracle|digitalocean|linode|ovh|hetzner|m247|vultr|contabo|choopa|datacamp|leaseweb|psychz|cogent|hurricane electric|internap|rackspace|packet|equinix|servercentral|colocrossing|1337 services|custodian|custodiandc|subnet digital|hostroyale|netcup|web2objects|constant company|vpn|collyer quay|techoff|fine group|sundance international|techties|code200|tzulo|palo alto networks|tor|private internet|nord|surfshark|mullvad|cyberghost|cloudflare|akamai|fastly|datacenter|data center|hosting|server|servers|cloud|vps)\b/i;
 
 const ENGAGED_PATH = "/__engaged";
 const TIME_PATH = "/__time";
 const KEEP_FOR = 60 * 60 * 24 * 90; // 90 days
+const KEEP_HOSTING_FOR = 60 * 60; // 1 hour: long enough for a real reader on a VPN to engage and become "visitor"
+
+// How long an entry stays in KV, based on its label.
+function keepFor(kind) {
+  return kind === "hosting-network" ? KEEP_HOSTING_FOR : KEEP_FOR;
+}
 
 // "2026-10-17 11:25" in Denver time, so keys sort by time and read at a glance.
 function denverTime(date) {
@@ -110,8 +117,10 @@ function engagementScript(key) {
 //   e false  no rename has been requested, so write to the original entry. If the reader engages
 //            later, markEngaged copies these numbers over to the "visitor" entry.
 // Only ever raises the numbers, never lowers them. Each step is logged to Workers Logs ("[time] ...").
-// Known limits (each can lose or understate that view's reading time; only the last can leave a duplicate entry):
+// Known limits (most lose or understate that view's reading time; only the last can leave a duplicate entry):
 //   - the rename never lands within 10s (markEngaged failed or was slow): logged as "[time] not found"
+//   - a hosting view first engaged over an hour after loading (e.g. a tab opened in the background) has
+//     already expired, so that view is lost
 //   - keys over 500 characters (never seen on this site) won't match after a rename
 //   - two reports for the same view landing at the same instant: the later write wins, which is
 //     normally the newer report with the higher numbers
@@ -128,9 +137,9 @@ async function saveReadTime(body, env) {
     const visitorKey = [parts[0], "visitor", ...parts.slice(2)].join(" | ");
 
     const candidates = engaged ? [visitorKey] : [...new Set([key, visitorKey])];
-    // First look 1.5s after the report arrives: KV briefly remembers "key not found" answers, so
-    // looking before the rename has landed could hide it from the retries. Checks at 1.5, 3, 6 and 10s.
-    const waits = engaged ? [1500, 1500, 3000, 4000] : [0];
+    // First look 3s after the report arrives (the rename itself starts at 1.5s): KV briefly remembers "key not found" answers, so
+    // looking before the rename has landed could hide it from the retries. Checks at 3, 6 and 10s.
+    const waits = engaged ? [3000, 3000, 4000] : [0];
     for (const wait of waits) {
       if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
       for (const k of candidates) {
@@ -144,7 +153,7 @@ async function saveReadTime(body, env) {
           return;
         }
         const updated = { ...visit, readSeconds, scrollPercent, readReportedAt: new Date().toISOString() };
-        await env.VISITS.put(k, JSON.stringify(updated), { expirationTtl: KEEP_FOR });
+        await env.VISITS.put(k, JSON.stringify(updated), { expirationTtl: keepFor(visit.kind) });
         console.log("[time] saved", readSeconds + "s", scrollPercent + "%", k);
         return;
       }
@@ -161,6 +170,8 @@ async function saveReadTime(body, env) {
 async function markEngaged(key, env) {
   try {
     console.log("[engaged] received", key);
+    // Give the first save time to land: a missed upgrade on a hosting view would lose it after an hour.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const saved = key && (await env.VISITS.get(key));
     if (!saved) { console.log("[engaged] not found, left as is", key); return; } // unknown key, or KV hasn't caught up yet
     const visit = JSON.parse(saved);
@@ -237,7 +248,7 @@ export default {
     // Readable key, e.g. "2026-10-17 11:25 MT | visitor | Phoenix, Arizona, US | Comcast Cable | / | 1a2b3c4d"
     const key = buildKey(now, kind, visit, crypto.randomUUID().slice(0, 8));
     ctx.waitUntil(
-      env.VISITS.put(key, JSON.stringify(visit), { expirationTtl: KEEP_FOR })
+      env.VISITS.put(key, JSON.stringify(visit), { expirationTtl: keepFor(kind) })
         .then(() => console.log("[saved]", key))
         .catch((err) => console.log("[save error]", String(err), key))
     );
