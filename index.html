@@ -1424,7 +1424,7 @@ body.in-room .floor.room.lobby .door.primary { border: 2px solid var(--brass-hi)
     $("doorH").textContent = FLOORS[f].name;
     $("doorHead").classList.remove("ok");
     $("doorDot").className = "dot no";
-    $("doorStatus").textContent = "Locked for a " + KEYS[state.key].name + " key";
+    $("doorStatus").textContent = "Locked for a \u201c" + KEYS[state.key].name + "\u201d key";
     $("doorPunch").textContent = DENY[f].punch;
     $("doorWhy").textContent = DENY[f].why;
     $("doorDenied").hidden = false; $("doorGranted").hidden = true;
